@@ -11,7 +11,7 @@ tag = "ppc-intake-sqlite-v1"
 new_sqlite_classes = ["PpcIntake"]
 [vars]
 ALLOWED_ORIGINS = "https://www.malihaus.com"
-DELIVERY_ENABLED = "false"
+DELIVERY_ENABLED = "true"
 WEBSITE_DELIVERY_ENABLED = "true"
 QA_ENABLED = "false"
 PRODUCTION_QA_ENABLED = "false"
