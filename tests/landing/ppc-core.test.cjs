@@ -43,3 +43,16 @@ test('verified PPC existing-property enquiry adds the team alert marker once and
  assert.equal((await deliver(n,api,{writeEnabled:true})).delivery_state,'crm_existing_enquiry_appended_verified');assert.equal(alerts,1);
  assert.equal((await deliver(n,api,{writeEnabled:true})).delivery_state,'crm_existing_receipt_verified');assert.equal(m.writes,1);assert.equal(alerts,1);
 });
+
+test('public intake accepts Qadir and rejects explicit test identities', () => {
+ const payload = structuredClone(raw);
+ delete payload.test_mode;
+ delete payload.recovery_of;
+ Object.assign(payload.fields, {first_name: 'Amina', last_name: 'Qadir', email: ''});
+ const validate = () => prepare(payload, now, {productionEnabled: true});
+ assert.equal(validate().contact.lastName, 'Qadir');
+ for (const lastName of ['QA', 'MaliHausQA', 'Do Not Contact']) {
+  payload.fields.last_name = lastName;
+  assert.throws(validate, /PRODUCTION_DELIVERY_HOLD/);
+ }
+});

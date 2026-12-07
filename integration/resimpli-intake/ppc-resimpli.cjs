@@ -6,6 +6,7 @@ const parse=x=>typeof x==='string'?JSON.parse(x):x;
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const norm=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
 const phone=x=>String(x||'').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+const hasTestName=f=>/\b(?:qa|malihausqa)\b|do.?not.?contact/i.test(f.first_name+' '+f.last_name);
 const oid=x=>/^[a-f0-9]{24}$/.test(x||'');
 const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 function text(x){return String(x||'').replace(/<br\s*\/?\s*>/gi,'\n').replace(/<\/(?:p|div|pre)>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');}
@@ -35,7 +36,7 @@ function prepareWebsite(p,now,{websiteEnabled=false,allowStaleReadOnly=false,pro
  if(JSON.stringify(JSON.parse(d.original_summary.slice(ai+14).trim()))!==JSON.stringify(d.attribution))throw Error('WEBSITE_ATTRIBUTION_MISMATCH');
  const qa=p.test_mode==='synthetic_qa';
  if(qa){if(!productionQaEnabled||p.qa_destination!=='production_ppc'||f.first_name!=='MaliHausQA'||f.last_name!=='DoNotContact'||!((phone(f.phone)==='2025550189'&&f.email==='malihaus-launch-qa-20261116@example.com'&&d.property_address==='135 MaliHaus QA Website Intake Lane')||(!f.phone&&f.email==='malihaus-email-only-qa-20261117@example.com'&&d.property_address==='137 MaliHaus QA Email Intake Lane'))||d.city!=='Boca Raton'||d.state!=='FL'||d.zip!=='33432')throw Error('WEBSITE_QA_SCOPE_REQUIRED');}
- else if(!websiteEnabled||p.test_mode||p.qa_destination||/qa|do.?not.?contact/i.test(f.first_name+' '+f.last_name)||/@example\.(com|invalid)$/i.test(f.email||''))throw Error('WEBSITE_DELIVERY_HOLD');
+ else if(!websiteEnabled||p.test_mode||p.qa_destination||hasTestName(f)||/@example\.(com|invalid)$/i.test(f.email||''))throw Error('WEBSITE_DELIVERY_HOLD');
  const address=d.property_address.trim()+', '+d.city.trim()+', '+d.state+' '+d.zip;
  const contact={firstName:f.first_name.trim(),lastName:f.last_name.trim(),phoneNumbers:f.phone?[{phoneNumber:'+1'+phone(f.phone),isPrimary:true}]:[],...(f.email?{emails:[{email:f.email.trim(),isPrimary:true}]}:{})};
  const key='mhweb_'+hash(p.event_id).slice(0,32),digest=hash(JSON.stringify(d));
@@ -65,7 +66,7 @@ function prepare(payload,now=Date.now(),{productionEnabled=false,websiteEnabled=
  const reviewedRecovery=qa&&p.recovery_of==='mhqa_b3b52366a12970f3026092b8'&&hash(JSON.stringify(d))==='b3f207edf857ac7719a92faf22cbdc71b4ae49208004a16a1baf6997d179a61f';
  if(p.recovery_of&&!reviewedRecovery)throw Error('UNAPPROVED_RECOVERY');
  if(qa){if(f.first_name!=='MaliHausQA'||f.last_name!=='DoNotContact'||phone(f.phone)!=='2025550189'||f.email!=='malihaus-launch-qa-20261116@example.com'||!(productionQa?['131 MaliHaus QA Notification Test Lane','133 MaliHaus QA Team Acceptance Lane'].includes(d.property_address):['123 MaliHaus QA Test Lane','127 MaliHaus QA Browser Test Lane','129 MaliHaus QA Production Test Lane'].includes(d.property_address))||d.city!=='Boca Raton'||d.zip!=='33432'||m.analytics||m.advertising||(d.attribution.gclid!=='QA_DIRECT_20261117'&&!reviewedRecovery))throw Error('QA_SCOPE_REQUIRED');for(const k of ['gbraid','wbraid'])if(d.attribution[k]&&!d.attribution[k].startsWith('QA_'))throw Error('QA_SCOPE_REQUIRED');}
- else if(!productionEnabled||p.test_mode||/qa|do.?not.?contact/i.test(f.first_name+' '+f.last_name)||/@example\.(com|invalid)$/i.test(f.email||''))throw Error('PRODUCTION_DELIVERY_HOLD');
+ else if(!productionEnabled||p.test_mode||hasTestName(f)||/@example\.(com|invalid)$/i.test(f.email||''))throw Error('PRODUCTION_DELIVERY_HOLD');
  const address=d.property_address.trim()+', '+d.city.trim()+', FL '+d.zip;
  const contact={firstName:f.first_name.trim(),lastName:f.last_name.trim(),phoneNumbers:[{phoneNumber:'+1'+phone(f.phone),isPrimary:true}],...(f.email?{emails:[{email:f.email.trim(),isPrimary:true}]}:{})};
  const key='mhppc_'+hash(p.event_id).slice(0,32),digest=hash(JSON.stringify(d));
