@@ -56,3 +56,11 @@ test('public intake accepts Qadir and rejects explicit test identities', () => {
   assert.throws(validate, /PRODUCTION_DELIVERY_HOLD/);
  }
 });
+
+test('a newly created public lead with a reused phone contact needs an exact activity receipt', async () => {
+ const enquiry = {...e(), qa: false};
+ enquiry.create.comment = enquiry.create.comment.replace('&quot;synthetic_qa&quot;:true', '&quot;synthetic_qa&quot;:false');
+ const run = (missingReceipt) => deliver(enquiry, mock({newProperty:true, wrongContact:true, missingReceipt}).api, {writeEnabled:true});
+ assert.equal((await run(false)).delivery_state, 'crm_created_verified');
+ assert.equal((await run(true)).delivery_state, 'uncertain_review_required');
+});

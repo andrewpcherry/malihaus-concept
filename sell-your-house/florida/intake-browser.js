@@ -48,7 +48,7 @@
       if(record&&!record.read_token)throw new Error(pendingMessage);
       const endpoint=new URL(cfg.intakeEndpoint,location.origin);
       if(endpoint.protocol!=='https:'&&!(endpoint.protocol==='http:'&&['127.0.0.1','localhost'].includes(endpoint.hostname)))throw new Error('Online delivery is unavailable. Your details have not been sent. Please call (407) 917-3347.');
-      const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),30000);
+      const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),120000);
       try{
         if(!record){
           record={event_id:crypto.randomUUID(),at:Date.now(),state:'pending'};storage.set(key,record);
@@ -62,7 +62,7 @@
           if(!b.enquiry_key||!b.read_token)throw new Error(pendingMessage);
           record={...record,read_token:b.read_token,enquiry_key:b.enquiry_key};duplicate=b.duplicate===true;storage.set(key,record);
         }
-        for(let n=0;n<14;n++){
+        for(let n=0;n<60;n++){
           const r=await fetch(endpoint.href.replace(/\/$/,'')+'/status',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({read_token:record.read_token}),signal:controller.signal});
           const b=await r.json();
           if(r.ok&&b.accepted===true&&b.enquiry_key===record.enquiry_key&&b.receipt?.crm_lead_id&&b.receipt?.source_activity_id){storage.set(key,{...record,state:'accepted'});return {accepted:true,duplicate:duplicate||b.receipt.duplicate===true,destination:'resimpli',crm_verified:true};}
