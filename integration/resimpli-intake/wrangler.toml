@@ -15,6 +15,8 @@ DELIVERY_ENABLED = "true"
 WEBSITE_DELIVERY_ENABLED = "true"
 QA_ENABLED = "false"
 PRODUCTION_QA_ENABLED = "false"
+OHIO_DELIVERY_ENABLED = "false"
+OHIO_QA_ENABLED = "false"
 # Secrets: ZAPIER_INTAKE_HOOK, INTAKE_STORAGE_KEY (base64 of 32 random bytes),
 # QA_AUTH_TOKEN for private server-to-server acceptance tests.
 # REsimpli API credentials remain in their existing private Zapier connection.

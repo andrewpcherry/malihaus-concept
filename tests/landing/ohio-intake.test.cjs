@@ -7,9 +7,6 @@ const now = Date.parse('2026-12-28T00:00:00Z');
 const at = new Date(now).toISOString();
 const oid = n => n.toString(16).padStart(24, '0');
 const propertyMarkets = {akron: '44320', cleveland: '44101', toledo: '43605'};
-const ohioRoutes = Object.fromEntries(Object.keys(propertyMarkets).map((city, index) => [city, {
-  campaignId: oid(10 + index), marketId: oid(20 + index), pipelineId: oid(30), statusId: oid(31)
-}]));
 const success = data => ({statusCode: 200, type: 'SUCCESS', data});
 const list = items => success({page: 1, limit: 100, count: items.length, items});
 
@@ -48,12 +45,12 @@ function provider(enquiry, overrides = {}) {
 }
 
 for (const [market, zip] of Object.entries(propertyMarkets)) {
-  test(`Ohio ${market} requires an isolated route and verifies one provider receipt`, async () => {
+  test(`Ohio ${market} uses Website PPC and verifies one provider receipt`, async () => {
     const data = payload(market, zip);
     assert.throws(() => prepare(data, now, {productionEnabled: true}), /OHIO_ROUTE_HOLD/);
-    const enquiry = prepare(data, now, {productionEnabled: true, ohioRoutes});
-    assert.equal(enquiry.create.marketId, ohioRoutes[market].marketId);
-    assert.equal(enquiry.create.marketingCampignId, ohioRoutes[market].campaignId);
+    const enquiry = prepare(data, now, {productionEnabled: true, ohioEnabled: true});
+    assert.equal(enquiry.create.marketId, C.market);
+    assert.equal(enquiry.create.marketingCampignId, C.ppcCampaign);
     assert.equal(enquiry.details.attribution.gclid, 'MOCK_NOT_FOR_EXPORT');
     const stub = provider(enquiry);
     const result = await deliver(enquiry, stub.api, {writeEnabled: true});
@@ -64,12 +61,31 @@ for (const [market, zip] of Object.entries(propertyMarkets)) {
   });
 }
 
-test('Ohio rejects the Florida default, non-Ohio address and wrong provider campaign', async () => {
+test('Ohio rejects a non-Ohio address or the wrong provider campaign', async () => {
   const data = payload('akron', '44320');
-  const invalid = {akron: {...ohioRoutes.akron, marketId: C.market}};
-  assert.throws(() => prepare(data, now, {productionEnabled: true, ohioRoutes: invalid}), /OHIO_ROUTE_HOLD/);
-  assert.throws(() => prepare(payload('akron', '33432'), now, {productionEnabled: true, ohioRoutes}), /INVALID_ENQUIRY/);
-  const enquiry = prepare(data, now, {productionEnabled: true, ohioRoutes});
-  const stub = provider(enquiry, {marketingCampignId: C.ppcCampaign});
+  assert.throws(() => prepare(payload('akron', '33432'), now, {productionEnabled: true, ohioEnabled: true}), /INVALID_ENQUIRY/);
+  const enquiry = prepare(data, now, {productionEnabled: true, ohioEnabled: true});
+  const stub = provider(enquiry, {marketingCampignId: C.qaCampaign});
   assert.equal((await deliver(enquiry, stub.api, {writeEnabled: true})).delivery_state, 'uncertain_review_required');
+});
+
+test('Ohio QA requires the private switch and exact reserved property, without export', async () => {
+  const qa = payload('akron', '44320');
+  Object.assign(qa, {test_mode:'synthetic_qa', qa_destination:'production_ppc'});
+  Object.assign(qa.fields, {first_name:'MaliHausQA', last_name:'DoNotContact',
+    address:'181 MaliHaus QA Akron Test Lane', city:'Akron', phone:'+12025550189', email:'malihaus-ohio-qa@example.com'});
+  const summary=qa.fields.conversation_summary;
+  const details=JSON.parse(summary.slice(summary.indexOf('{')));
+  Object.assign(details,{property_address:qa.fields.address,city:'Akron',attribution:{gclid:'QA_OHIO_ROUTING'}});
+  qa.fields.conversation_summary='Ohio cash-offer enquiry\n'+JSON.stringify(details);
+  assert.throws(()=>prepare(qa,now,{productionEnabled:true,ohioEnabled:true}),/OHIO_QA_HOLD/);
+  const fixture=prepare(qa,now,{ohioQaEnabled:true});
+  assert.equal(fixture.qa,true);
+  assert.equal(fixture.create.marketingCampignId,C.ppcCampaign);
+  assert.equal(fixture.google_export_allowed,false);
+  assert.match(fixture.comment,/SYNTHETIC MALIHAUS QA/);
+  const stub=provider(fixture);
+  assert.equal((await deliver(fixture,stub.api,{writeEnabled:true})).delivery_state,'crm_created_verified');
+  qa.fields.email='malihaus-test@example.com';
+  assert.throws(()=>prepare(qa,now,{ohioQaEnabled:true}),/OHIO_QA_HOLD/);
 });

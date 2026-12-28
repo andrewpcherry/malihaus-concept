@@ -47,19 +47,28 @@ function prepareWebsite(p,now,{websiteEnabled=false,allowStaleReadOnly=false,pro
 }
 const OHIO_MARKETS = Object.freeze(['akron', 'cleveland', 'toledo']);
 
-function ohioDestination(routes, market) {
- if(!OHIO_MARKETS.includes(market)||!routes||!Object.hasOwn(routes,market))throw Error('OHIO_ROUTE_HOLD');
- const route=routes[market];
- if(!route||!['campaignId','marketId','pipelineId','statusId'].every(key=>oid(route[key])))throw Error('OHIO_ROUTE_HOLD');
- if(route.marketId===C.market||[C.ppcCampaign,C.qaCampaign].includes(route.campaignId))throw Error('OHIO_ROUTE_HOLD');
- return route;
+// Ohio shares the existing Website PPC pipeline and automation. The selected
+// city is stored in the original enquiry summary and receipt metadata.
+const OHIO_SHARED_ROUTE = Object.freeze({
+ campaignId:C.ppcCampaign,marketId:C.market,pipelineId:C.pipeline,statusId:C.status
+});
+const OHIO_QA_PROPERTIES = Object.freeze({
+ akron:{address:'181 MaliHaus QA Akron Test Lane',city:'Akron',zip:'44320'},
+ cleveland:{address:'182 MaliHaus QA Cleveland Test Lane',city:'Cleveland',zip:'44101'},
+ toledo:{address:'183 MaliHaus QA Toledo Test Lane',city:'Toledo',zip:'43605'}
+});
+
+function ohioQaValid(p,d,f,m) {
+ const target=OHIO_QA_PROPERTIES[d.market];
+ return target&&p.qa_destination==='production_ppc'&&!p.recovery_of&&
+   d.property_address===target.address&&d.city===target.city&&d.zip===target.zip&&
+   f.first_name==='MaliHausQA'&&f.last_name==='DoNotContact'&&
+   phone(f.phone)==='2025550189'&&f.email==='malihaus-ohio-qa@example.com'&&
+   !m.analytics&&!m.advertising&&d.attribution.gclid==='QA_OHIO_ROUTING'&&
+   !d.attribution.gbraid&&!d.attribution.wbraid;
 }
 
-function readOhioRoutes(value) {
- try { return typeof value==='string'?JSON.parse(value):null; } catch { return null; }
-}
-
-function prepare(payload,now=Date.now(),{productionEnabled=false,websiteEnabled=false,allowStaleReadOnly=false,productionQaEnabled=false,ohioRoutes=null}={}){
+function prepare(payload,now=Date.now(),{productionEnabled=false,websiteEnabled=false,allowStaleReadOnly=false,productionQaEnabled=false,ohioEnabled=false,ohioQaEnabled=false}={}){
  if(parse(payload)?.schema==='mh-website-intake-v1')return prepareWebsite(parse(payload),now,{websiteEnabled,allowStaleReadOnly,productionQaEnabled});
  const p=parse(payload);if(!p||p.schema!=='mh-ppc-intake-v1'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(p.event_id||''))throw Error('INVALID_PPC_ENVELOPE');
  const f=p.fields;if(!f||typeof f!=='object'||Array.isArray(f))throw Error('FIELDS_REQUIRED');
@@ -82,14 +91,15 @@ function prepare(payload,now=Date.now(),{productionEnabled=false,websiteEnabled=
  if(!d.attribution||typeof d.attribution!=='object'||Array.isArray(d.attribution)||Object.values(d.attribution).some(v=>typeof v!=='string'||v.length>500))throw Error('INVALID_ATTRIBUTION');
  if(!f.first_name?.trim()||!f.last_name?.trim()||f.first_name.length>100||f.last_name.length>100||!/^\d{10}$/.test(phone(f.phone))||(f.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)))throw Error('INVALID_CONTACT');
  const qa=p.test_mode==='synthetic_qa';
- if(ohio&&(qa||p.test_mode||p.qa_destination||p.recovery_of))throw Error('OHIO_QA_HOLD');
- const route=ohio?ohioDestination(ohioRoutes,d.market):null;
+ if(ohio&&qa&&(!ohioQaEnabled||!ohioQaValid(p,d,f,m)))throw Error('OHIO_QA_HOLD');
+ if(ohio&&!qa&&(!ohioEnabled||p.qa_destination||p.recovery_of))throw Error('OHIO_ROUTE_HOLD');
+ const route=ohio?OHIO_SHARED_ROUTE:null;
  const productionQa=qa&&p.qa_destination==='production_ppc';
- if(p.qa_destination&&(!productionQa||!productionQaEnabled||!['131 MaliHaus QA Notification Test Lane','133 MaliHaus QA Team Acceptance Lane'].includes(f.address)))throw Error('PRODUCTION_QA_HOLD');
+ if(!ohio&&p.qa_destination&&(!productionQa||!productionQaEnabled||!['131 MaliHaus QA Notification Test Lane','133 MaliHaus QA Team Acceptance Lane'].includes(f.address)))throw Error('PRODUCTION_QA_HOLD');
  const reviewedRecovery=qa&&p.recovery_of==='mhqa_b3b52366a12970f3026092b8'&&hash(JSON.stringify(d))==='b3f207edf857ac7719a92faf22cbdc71b4ae49208004a16a1baf6997d179a61f';
  if(p.recovery_of&&!reviewedRecovery)throw Error('UNAPPROVED_RECOVERY');
- if(qa){if(f.first_name!=='MaliHausQA'||f.last_name!=='DoNotContact'||phone(f.phone)!=='2025550189'||f.email!=='malihaus-launch-qa-20261116@example.com'||!(productionQa?['131 MaliHaus QA Notification Test Lane','133 MaliHaus QA Team Acceptance Lane'].includes(d.property_address):['123 MaliHaus QA Test Lane','127 MaliHaus QA Browser Test Lane','129 MaliHaus QA Production Test Lane'].includes(d.property_address))||d.city!=='Boca Raton'||d.zip!=='33432'||m.analytics||m.advertising||(d.attribution.gclid!=='QA_DIRECT_20261117'&&!reviewedRecovery))throw Error('QA_SCOPE_REQUIRED');for(const k of ['gbraid','wbraid'])if(d.attribution[k]&&!d.attribution[k].startsWith('QA_'))throw Error('QA_SCOPE_REQUIRED');}
- else if(!productionEnabled||p.test_mode||hasTestName(f)||/@example\.(com|invalid)$/i.test(f.email||''))throw Error('PRODUCTION_DELIVERY_HOLD');
+ if(qa&&!ohio){if(f.first_name!=='MaliHausQA'||f.last_name!=='DoNotContact'||phone(f.phone)!=='2025550189'||f.email!=='malihaus-launch-qa-20261116@example.com'||!(productionQa?['131 MaliHaus QA Notification Test Lane','133 MaliHaus QA Team Acceptance Lane'].includes(d.property_address):['123 MaliHaus QA Test Lane','127 MaliHaus QA Browser Test Lane','129 MaliHaus QA Production Test Lane'].includes(d.property_address))||d.city!=='Boca Raton'||d.zip!=='33432'||m.analytics||m.advertising||(d.attribution.gclid!=='QA_DIRECT_20261117'&&!reviewedRecovery))throw Error('QA_SCOPE_REQUIRED');for(const k of ['gbraid','wbraid'])if(d.attribution[k]&&!d.attribution[k].startsWith('QA_'))throw Error('QA_SCOPE_REQUIRED');}
+ else if(!qa&&(!productionEnabled||p.test_mode||hasTestName(f)||/@example\.(com|invalid)$/i.test(f.email||'')))throw Error('PRODUCTION_DELIVERY_HOLD');
  const address=d.property_address.trim()+', '+d.city.trim()+', '+state+' '+d.zip;
  const contact={firstName:f.first_name.trim(),lastName:f.last_name.trim(),phoneNumbers:[{phoneNumber:'+1'+phone(f.phone),isPrimary:true}],...(f.email?{emails:[{email:f.email.trim(),isPrimary:true}]}:{})};
  const key='mhppc_'+hash(p.event_id).slice(0,32),digest=hash(JSON.stringify(d));
@@ -132,4 +142,4 @@ async function deliver(e,api,{writeEnabled=false,reconcileOnly=false}={}){
   return result(operation==='append'?'crm_existing_enquiry_appended_verified':'crm_created_verified',{source_activity_id:found.activity_id,duplicate:false,receipt_enquiry_at:found.original_enquiry_at});
  }catch(error){return result(writeAttempted?'uncertain_review_required':'manual_review_required',{error_code:/^[A-Z_]+$/.test(error.message)?error.message:'READ_OR_VALIDATION_ERROR'});}
 }
-module.exports={C,prepare,readOhioRoutes,existing,verifyLead,receipt,deliver,response,complete,text,hash};
+module.exports={C,prepare,existing,verifyLead,receipt,deliver,response,complete,text,hash};
