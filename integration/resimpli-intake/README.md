@@ -31,3 +31,9 @@ npx --yes wrangler@4.163.0 deploy --dry-run --config integration/resimpli-intake
 ```
 
 Node tests exercise real SQLite transactions with injected provider responses. They do not establish deployed Cloudflare compatibility or live REsimpli acceptance; those need controlled readback. Existing `verify.mjs` belongs to the original direct-API implementation and must not be used for this private Zapier route.
+
+## Ohio PPC staging
+
+The Ohio page has its own production shutoff and does not use the Florida campaign or market as a fallback. The Worker needs `OHIO_DELIVERY_ENABLED=true` and a private `OHIO_ROUTES` JSON object keyed by `akron`, `cleveland`, and `toledo`. Each route has verified `campaignId`, `marketId`, `pipelineId`, and `statusId` values. Put the same object in the dedicated Zapier code step's private `ohio_routes` input. The Zap checks that both sides resolved the same destination before requesting a write grant. Do not commit live route IDs and call assignment decisions to public site config.
+
+The page configuration ships held. Wire only verified phone numbers, confirm the named form-alert recipients and run isolated QA for every intended route before enabling Ohio. If using the existing form conversion action, check its consented receipt in the deployed page and keep one tag implementation on the route. Ohio synthetic production submissions are rejected until an isolated QA route is implemented and verified.

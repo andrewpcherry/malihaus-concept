@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sell Your Ohio House | MaliHaus Capital</title>
+<link rel="stylesheet" href="page.css">
+<script src="integration-config.js" defer></script>
+<script src="../florida/intake-core.js?v=20261228" defer></script>
+<script src="../florida/intake-browser.js?v=20261228" defer></script>
+<script src="../florida/measurement.js?v=20261228" defer></script>
+<script src="page.js" defer></script>
+</head>
+<body>
+<header class="wrap brand">MaliHaus <span>CAPITAL</span></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+  <div class="intro">
+    <p class="market">AKRON · CLEVELAND · TOLEDO</p>
+    <h1 id="title">Explore selling your Ohio house.</h1>
+    <p class="lead">Tell MaliHaus about the property, its condition and your timeline. We’ll review the details and discuss whether a cash offer makes sense.</p>
+    <ol>
+      <li><strong>Share the details.</strong> Start with the property address and condition.</li>
+      <li><strong>Talk through your timeline.</strong> Tell us when you’d like to sell.</li>
+      <li><strong>Review your options.</strong> Requesting a review carries no obligation to sell.</li>
+    </ol>
+  </div>
+  <section class="card" aria-labelledby="form-title">
+    <p class="preview" role="note" id="intake-status">Internal preview. Use sample details. The form sends no enquiries.</p>
+    <h2 id="form-title">Request a property review</h2>
+    <form id="property-preview" method="post">
+      <label for="market">Property market</label>
+      <select id="market" name="market" required>
+        <option value="">Select a market</option>
+        <option value="akron">Akron area</option>
+        <option value="cleveland">Cleveland area</option>
+        <option value="toledo">Toledo area</option>
+      </select>
+      <label for="address">Property street address</label>
+      <input id="address" autocomplete="address-line1" required minlength="5" maxlength="140">
+      <div class="pair">
+        <div><label for="city">City</label><input id="city" autocomplete="address-level2" required maxlength="80"></div>
+        <div><label for="zip">ZIP code</label><input id="zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></div>
+      </div>
+      <label for="ownership">Your relationship to the property</label>
+      <select id="ownership" required><option value="">Select one</option><option>I own the property</option><option>I’m authorized to act for the owner or estate</option><option>I’m helping the owner</option><option>Other</option></select>
+      <label for="timeline">When are you considering selling?</label>
+      <select id="timeline" required><option value="">Select your timeline</option><option>As soon as possible</option><option>Within 30 days</option><option>Within 1–3 months</option><option>More than 3 months / exploring</option></select>
+      <label for="condition">Property condition</label>
+      <select id="condition" required><option value="">Select the closest fit</option><option>Move-in ready</option><option>Needs some updating</option><option>Needs major repairs</option><option>Not sure</option></select>
+      <label for="name">Name</label>
+      <input id="name" autocomplete="name" required maxlength="100">
+      <label for="phone">Phone</label>
+      <input id="phone" type="tel" autocomplete="tel" required maxlength="25">
+      <label for="email">Email (optional)</label>
+      <input id="email" type="email" autocomplete="email" maxlength="180">
+      <label class="consent"><input id="consent" type="checkbox" required> MaliHaus may call me about this property enquiry.</label>
+      <button type="submit" disabled>Preview request</button>
+      <p id="result" role="status" tabindex="-1" hidden></p>
+    </form>
+  </section>
+</section>
+</main>
+<footer class="wrap footer-contact"><strong>MaliHaus Capital LLC</strong><a href="https://www.malihaus.com/privacy-policy/">Privacy policy</a><a href="https://www.malihaus.com/terms-of-use/">Terms of use</a></footer>
+</body>
+</html>

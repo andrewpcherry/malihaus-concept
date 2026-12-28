@@ -20,14 +20,17 @@
   }
   function load() {
     if(loaded || !live || !googleConfigured || (!choice.analytics && !choice.advertising))return;
+    const hasContainer = /^GTM-[A-Z0-9]+$/.test(cfg.gtmContainerId || '');
+    const directId = (choice.analytics && cfg.ga4MeasurementId) ||
+      (choice.advertising && cfg.googleAdsConversion?.split('/')[0]);
+    if (!hasContainer && !directId) return;
     loaded=true;
     const script=document.createElement('script');script.async=true;
-    if (/^GTM-[A-Z0-9]+$/.test(cfg.gtmContainerId || '')) {
+    if (hasContainer) {
       window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
       script.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(cfg.gtmContainerId);
     } else {
-      const id=cfg.ga4MeasurementId || cfg.googleAdsConversion.split('/')[0];
-      script.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
+      script.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(directId);
       gtag('js',new Date());
       if(cfg.ga4MeasurementId && choice.analytics)gtag('config',cfg.ga4MeasurementId,{send_page_view:true,page_location:location.origin+location.pathname});
       if(cfg.googleAdsConversion && choice.advertising)gtag('config',cfg.googleAdsConversion.split('/')[0]);
@@ -68,9 +71,9 @@
     leadAccepted(result){
       if(!live || !result.accepted || result.crm_verified!==true || result.destination!=='resimpli' || result.duplicate || conversionCounted)return;
       conversionCounted=true;
-      const payload=MHIntakeCore.analytics('generate_lead',{delivery_destination:result.destination});
+      const payload=MHIntakeCore.analytics('generate_lead',{delivery_destination:result.destination,market:result.market},cfg.region);
       // Random event identity, never a contact identifier or a hash of contact data.
-      payload.mh_submission_id=window.crypto?.randomUUID?.() || 'mh-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+      payload.mh_submission_id=result.submission_id || window.crypto?.randomUUID?.() || 'mh-'+Date.now()+'-'+Math.random().toString(36).slice(2);
       window.dataLayer.push(payload);
       // A GTM container owns its tags. Never duplicate its conversion with gtag.
       if(!cfg.gtmContainerId && loaded){
