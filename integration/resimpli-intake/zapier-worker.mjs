@@ -66,7 +66,7 @@ function ohioQaValid(p,d,f,m) {
  return target&&p.qa_destination==='production_ppc'&&!p.recovery_of&&
    d.property_address===target.address&&d.city===target.city&&d.zip===target.zip&&
    f.first_name==='MaliHausQA'&&f.last_name==='DoNotContact'&&
-   phone(f.phone)==='2025550189'&&f.email==='malihaus-ohio-qa@example.com'&&
+   phone(f.phone)==='2025550189'&&f.email==='malihaus-launch-qa-20261116@example.com'&&
    !m.analytics&&!m.advertising&&d.attribution.gclid==='QA_OHIO_ROUTING'&&
    !d.attribution.gbraid&&!d.attribution.wbraid;
 }

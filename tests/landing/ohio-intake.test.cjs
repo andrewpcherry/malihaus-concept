@@ -73,7 +73,7 @@ test('Ohio QA requires the private switch and exact reserved property, without e
   const qa = payload('akron', '44320');
   Object.assign(qa, {test_mode:'synthetic_qa', qa_destination:'production_ppc'});
   Object.assign(qa.fields, {first_name:'MaliHausQA', last_name:'DoNotContact',
-    address:'181 MaliHaus QA Akron Test Lane', city:'Akron', phone:'+12025550189', email:'malihaus-ohio-qa@example.com'});
+    address:'181 MaliHaus QA Akron Test Lane', city:'Akron', phone:'+12025550189', email:'malihaus-launch-qa-20261116@example.com'});
   const summary=qa.fields.conversation_summary;
   const details=JSON.parse(summary.slice(summary.indexOf('{')));
   Object.assign(details,{property_address:qa.fields.address,city:'Akron',attribution:{gclid:'QA_OHIO_ROUTING'}});
