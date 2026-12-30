@@ -4,16 +4,40 @@ const form = document.querySelector('#property-preview');
 const market = document.querySelector('#market');
 const result = document.querySelector('#result');
 const submit = form.querySelector('button[type=submit]');
+const steps = [...form.querySelectorAll('fieldset[data-step]')];
+const progress = [...document.querySelectorAll('.progress li')];
+let currentStep = 1;
+function showStep(step, focus = true) {
+  currentStep = step;
+  steps.forEach((fieldset, i) => { fieldset.hidden = i + 1 !== step; });
+  progress.forEach((item, i) => {
+    item.classList.toggle('active', i + 1 === step);
+    item.classList.toggle('completed', i + 1 < step);
+    if (i + 1 === step) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+  });
+  if (focus) steps[step - 1].querySelector('input, select, legend[tabindex]')?.focus();
+}
+function validateStep(step) {
+  return [...steps[step - 1].querySelectorAll('input, select')].every(field => field.reportValidity());
+}
+form.querySelectorAll('[data-step-target]').forEach(button => {
+  button.addEventListener('click', () => {
+    const target = Number(button.dataset.stepTarget);
+    if (target < currentStep || validateStep(currentStep)) showStep(target);
+  });
+});
 const notice = document.querySelector('#intake-status');
 const intake = window.MHIntake;
 const selectedMarket = new URLSearchParams(window.location.search).get('market');
 const marketNames = {akron: 'Akron area', cleveland: 'Cleveland area', toledo: 'Toledo area'};
 const preset = Object.hasOwn(marketNames, selectedMarket) ? selectedMarket : '';
+if (!intake?.production) notice.textContent = 'Preview only. No enquiry will be sent.';
 
 market.value = preset;
 submit.disabled = !intake || (intake.production && !intake.live);
 if (intake?.production) {
-  submit.textContent = 'Request a property review';
+  submit.textContent = 'Request a cash offer';
   notice.hidden = intake.live;
   notice.textContent = 'Online enquiries are temporarily unavailable.';
 }
@@ -37,7 +61,13 @@ for (const id of ['phone', 'zip', 'name']) {
 let busy = false;
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (busy || submit.disabled || !form.reportValidity()) return;
+  if (busy || submit.disabled) return;
+  const invalidStep = steps.findIndex(step => step.querySelector(':invalid'));
+  if (invalidStep >= 0) {
+    showStep(invalidStep + 1, false);
+    validateStep(invalidStep + 1);
+    return;
+  }
   const values = Object.fromEntries(['market','address','city','zip','ownership','condition','timeline','name','phone','email']
     .map(id => [id, document.getElementById(id).value.trim()]));
   values.contact_permission = document.getElementById('consent').checked;
@@ -49,6 +79,7 @@ form.addEventListener('submit', async event => {
   for (const [id, error] of Object.entries(errors)) {
     if (error) {
       const field = document.getElementById(id);
+      showStep(id === 'zip' ? 1 : 3, false);
       field.setCustomValidity(error);
       field.reportValidity();
       return;
@@ -70,6 +101,7 @@ form.addEventListener('submit', async event => {
     }
     form.reset();
     market.value = preset;
+    showStep(1, false);
     syncPhone();
   } catch (error) {
     result.textContent = error.message || 'Delivery could not be confirmed.';
