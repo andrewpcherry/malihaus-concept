@@ -60,13 +60,19 @@ const OHIO_QA_PROPERTIES = Object.freeze({
  cleveland:{address:'182 MaliHaus QA Cleveland Test Lane',city:'Cleveland',zip:'44101'},
  toledo:{address:'183 MaliHaus QA Toledo Test Lane',city:'Toledo',zip:'43605'}
 });
+const AKRON_QA_NEW_PROPERTY = Object.freeze({
+ address:'184 MaliHaus QA Akron Test Lane',city:'Akron',zip:'44320',
+ phone:'2025550191',email:'malihaus-akron-qa-20270101@example.com'
+});
 
 function ohioQaValid(p,d,f,m) {
- const target=OHIO_QA_PROPERTIES[d.market];
+ const target=d.market==='akron'&&d.property_address===AKRON_QA_NEW_PROPERTY.address
+   ? AKRON_QA_NEW_PROPERTY : OHIO_QA_PROPERTIES[d.market];
  return target&&p.qa_destination==='production_ppc'&&!p.recovery_of&&
    d.property_address===target.address&&d.city===target.city&&d.zip===target.zip&&
    f.first_name==='MaliHausQA'&&f.last_name==='DoNotContact'&&
-   phone(f.phone)==='2025550189'&&f.email==='malihaus-launch-qa-20261116@example.com'&&
+   phone(f.phone)===(target.phone||'2025550189')&&
+   f.email===(target.email||'malihaus-launch-qa-20261116@example.com')&&
    !m.analytics&&!m.advertising&&d.attribution.gclid==='QA_OHIO_ROUTING'&&
    !d.attribution.gbraid&&!d.attribution.wbraid;
 }

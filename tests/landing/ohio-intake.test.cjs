@@ -88,4 +88,14 @@ test('Ohio QA requires the private switch and exact reserved property, without e
   assert.equal((await deliver(fixture,stub.api,{writeEnabled:true})).delivery_state,'crm_created_verified');
   qa.fields.email='malihaus-test@example.com';
   assert.throws(()=>prepare(qa,now,{ohioQaEnabled:true}),/OHIO_QA_HOLD/);
+  qa.fields.address='184 MaliHaus QA Akron Test Lane';
+  qa.fields.phone='+12025550191';
+  details.property_address=qa.fields.address;
+  qa.fields.conversation_summary='Ohio cash-offer enquiry\n'+JSON.stringify(details);
+  assert.throws(()=>prepare(qa,now,{ohioQaEnabled:true}),/OHIO_QA_HOLD/);
+  qa.fields.email='malihaus-akron-qa-20270101@example.com';
+  assert.throws(()=>prepare(qa,now,{ohioEnabled:true}),/OHIO_QA_HOLD/);
+  const fresh=prepare(qa,now,{ohioQaEnabled:true});
+  assert.notEqual(fresh.queue_key,fixture.queue_key);
+  assert.equal((await deliver(fresh,provider(fresh).api,{writeEnabled:true})).delivery_state,'crm_created_verified');
 });
