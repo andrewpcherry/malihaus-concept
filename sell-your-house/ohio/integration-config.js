@@ -10,5 +10,5 @@ window.MHIntegration = Object.freeze({
   gtmContainerId: '',
   ga4MeasurementId: '',
   googleAdsConversion: 'AW-18565672610/xquSCJiP9bgdEKLd5pRF',
-  phoneByMarket: Object.freeze({akron:'+14079173347',cleveland:'+14079173347',toledo:'+14079173347'})
+  ppcPhone: '+14079173347'
 });

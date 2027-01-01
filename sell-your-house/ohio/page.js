@@ -41,18 +41,13 @@ if (intake?.production) {
   notice.hidden = intake.live;
   notice.textContent = 'Online enquiries are temporarily unavailable.';
 }
-const call = document.createElement('a');
-call.hidden = true;
-notice.before(call);
-function syncPhone() {
-  const route = window.MHIntegration?.phoneByMarket?.[market.value];
-  call.hidden = !intake?.live || !/^\+1\d{10}$/.test(route || '');
-  if (call.hidden) return call.removeAttribute('href');
-  call.href = 'tel:' + route;
+const ppcPhone = window.MHIntegration?.ppcPhone;
+if (intake?.production && /^\+1\d{10}$/.test(ppcPhone || '')) {
+  const call = document.createElement('a');
+  call.href = 'tel:' + ppcPhone;
   call.textContent = 'Call the MaliHaus team';
+  notice.before(call);
 }
-market.addEventListener('change', syncPhone);
-syncPhone();
 
 for (const id of ['phone', 'zip', 'name']) {
   const field = document.getElementById(id);
@@ -102,7 +97,6 @@ form.addEventListener('submit', async event => {
     form.reset();
     market.value = preset;
     showStep(1, false);
-    syncPhone();
   } catch (error) {
     result.textContent = error.message || 'Delivery could not be confirmed.';
   } finally {
