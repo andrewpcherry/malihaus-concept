@@ -9,6 +9,17 @@
   let choiceAt=null;
   let analyticsAnnounced=false,advertisingAnnounced=false;
   const googleConfigured=/^GTM-[A-Z0-9]+$/.test(cfg.gtmContainerId || '') || /^G-[A-Z0-9]+$/.test(cfg.ga4MeasurementId || '') || /^AW-\d+\/[A-Za-z0-9_-]+$/.test(cfg.googleAdsConversion || '');
+  function ohioMeasurementLocation() {
+    const clean = new URL(location.pathname, location.origin);
+    if (choice.advertising) {
+      const query = new URLSearchParams(location.search);
+      for (const key of ['gclid', 'gbraid', 'wbraid']) {
+        const value = query.get(key) || '';
+        if (/^[A-Za-z0-9_-]{1,500}$/.test(value)) clean.searchParams.set(key, value);
+      }
+    }
+    return clean.href;
+  }
   function consent() {
     gtag('consent','update',{
       analytics_storage:choice.analytics?'granted':'denied',
@@ -16,6 +27,7 @@
       ad_user_data:choice.advertising?'granted':'denied',
       ad_personalization:'denied'
     });
+    if (cfg.region === 'ohio') gtag('set', {page_location: ohioMeasurementLocation()});
     window.MHIntake?.rememberAttribution?.({...choice,at:choiceAt});
   }
   function load() {

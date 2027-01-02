@@ -1,10 +1,9 @@
-// The consented base tag can load while delivery is held. Conversion events
-// still require a verified, nonduplicate CRM receipt.
+// Conversion events require consent and a verified, nonduplicate CRM receipt.
 window.MHIntegration = Object.freeze({
   region: 'ohio',
   allowedOrigins: ['https://www.malihaus.com', 'https://malihaus.com'],
-  deliveryEnabled: false,
-  downstreamResimpliVerified: false,
+  deliveryEnabled: true,
+  downstreamResimpliVerified: true,
   intakeEndpoint: 'https://malihaus-lead-intake.andrew-1ee.workers.dev/api/intake',
   measurementEnabled: true,
   gtmContainerId: '',
